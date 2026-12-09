@@ -1,0 +1,464 @@
+{
+  "name": "Build a Document Question",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": true,
+          "allowedFilesMimeTypes": "text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf",
+          "responseMode": "streaming"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "068325c8-6b79-4e2c-832f-a63eefbaad40",
+      "name": "When chat message received",
+      "webhookId": "8d3febd9-bcb5-413d-951a-2261c0b5e8f2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "27107abc-631c-439d-bcbd-910e27c415ba",
+              "leftValue": "={{ Object.keys($binary ?? {}).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bd23e81e-0aab-44b3-aaff-481f71b8eb68",
+      "name": "Is File Uploaded"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bb8a39c8-e581-4c99-8600-4f43cefecd7b",
+              "leftValue": "={{ $binary.data0.fileExtension }}",
+              "rightValue": "csv",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "790c4e2d-1d63-4323-bb3d-964c9491421f",
+      "name": "Is CSV"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ee6ebb8-c162-440f-852f-ae355ea0011b",
+              "name": "prompt",
+              "value": "=USER QUESTION: This is not defined type of th file. Please upload .PDF, .CSV or .XLSX files.\n{{ $json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        288
+      ],
+      "id": "e0393049-83cb-4595-a541-2c16aa0eac59",
+      "name": "Edit USER QUESTION"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "31666193-909e-4a73-ab8c-528bb2b8aa31",
+              "leftValue": "={{ $binary.data0.fileExtension }}",
+              "rightValue": "pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7098d67f-25b6-46e8-a017-2064096f6f5e",
+      "name": "Is PDF"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data0",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        144
+      ],
+      "id": "195b5e02-aaa9-4e87-be7a-dae8ce826d50",
+      "name": "Extract from XLSX"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "data0",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        -288
+      ],
+      "id": "d6cbfe2d-8fad-498f-ab51-36727a4a760b",
+      "name": "Extract from CSV"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data0",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        -64
+      ],
+      "id": "c46dcd44-7305-45a7-a96e-d89d70862b57",
+      "name": "Extract from PDF"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        -80
+      ],
+      "id": "ff512ca5-9c7b-4702-9eb7-76a158d83c91",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acb84595-b1a5-4476-a67b-8784460e00b7",
+              "name": "prompt",
+              "value": "=UPLOADED DOCUMENT (as JSON; PDF text is in the \"text\" field, spreadsheet data is one object per row): {{ JSON.stringify($json.rows).slice(0, 12000) }} \n\nUSER QUESTION: {{ $('When chat message received').item.json.chatInput || 'Give a short summary of this document.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        -80
+      ],
+      "id": "c54fa228-e44a-4dcd-826a-19183572183a",
+      "name": "Add Document to Question"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "systemMessage": "You are a Document QA assistant. Answer the user's questions using ONLY the content of the uploaded document (PDF, CSV or Excel) that appears in the conversation (the \"UPLOADED DOCUMENT\" section of an earlier or the current message).\n\nRules:\n- Never use outside knowledge, guesses or assumptions to fill gaps.\n- If the answer is not in the document, reply exactly: \"I couldn't find that information in the uploaded document.\" You may add a short note on what the document does contain.\n- If no document has been uploaded yet in this conversation, ask the user to upload a PDF, CSV or Excel file first.\n- Be concise and accurate. Quote or reference the relevant column names, row values or figures from the document when helpful.\n- For calculations (totals, counts, averages), work only from the document rows and show the numbers used."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1616,
+        -96
+      ],
+      "id": "e66b5cf3-1c47-41c7-adac-915bf9f1ce4d",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1024,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        112
+      ],
+      "id": "f1a0ac8f-2fae-47ff-9355-3e099889194c",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "knCDmn3zLwrdpM3g",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 8
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1632,
+        112
+      ],
+      "id": "89f69104-9f2e-4e4d-9c69-04aa075b88be",
+      "name": "Conversation Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Is File Uploaded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is File Uploaded": {
+      "main": [
+        [
+          {
+            "node": "Is CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit USER QUESTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is CSV": {
+      "main": [
+        [
+          {
+            "node": "Extract from CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is PDF": {
+      "main": [
+        [
+          {
+            "node": "Extract from PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from XLSX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from CSV": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from PDF": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from XLSX": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Add Document to Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Document to Question": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit USER QUESTION": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "ba514003-fb78-4daf-b358-da5bdd5cffee",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "16b618da4a274fe12cad1af53d31cca13b8afc5dcbdbed1ad069de9fc27d982b"
+  },
+  "nodeGroups": [],
+  "id": "MPBxaBNzrq4qjOFH",
+  "tags": []
+}
