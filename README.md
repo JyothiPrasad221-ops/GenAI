@@ -1,1 +1,1 @@
-# GenAI
+# GenAI Projects
