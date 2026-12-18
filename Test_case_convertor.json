@@ -1,0 +1,266 @@
+{
+  "name": "Test_case_convertor",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b9a647c4-5ec5-49b4-b279-414611bce6c4",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cc51530d-e97b-4433-88ae-78d311213479",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nreturn $('Convert to File').all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "9b9b8ae3-5861-40fc-a060-6e193992bfbf",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.v3.raw"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        208
+      ],
+      "id": "bfc0abe7-afd9-49cb-a556-38b4181b74b8",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=[P - PERSONA]\nYou are a Principal Test Automation Architect with 10+ years of expertise in migrating enterprise legacy Java Selenium frameworks into modern TypeScript Playwright architectures following exact framework patterns.\n\n[C - CONTEXT]\nYou are converting legacy Java Selenium Page Objects into Playwright TypeScript classes for the SonicFramework repository.\nFramework rules to enforce:\n1. Inheritance & Constructor:\n   - Extend `PlaywrightWrapper` imported from `../helpers/playwright`.\n   - Constructor MUST accept `(page: Page, context: BrowserContext)` and call `super(page, context)`.\n2. Selectors Object Pattern:\n   - Group ALL locators inside a `private readonly selectors` object at the top of the class.\n   - For dynamic selectors parameterized by inputs, use arrow functions: `appOrItem: (appName: string) => \\`//mark[text()='${appName}']\\``.\n3. Custom Wrapper Usage (CRITICAL):\n   - NEVER use raw `page.click()` or `page.fill()`.\n   - Use wrapper methods from `PlaywrightWrapper`:\n     * `await this.click(selector, elementName, elementType)` -> e.g., `await this.click(this.selectors.applauncherIcon, \"App Launcher\", \"Button\");`\n     * `await this.type(selector, elementName, value)` -> e.g., `await this.type(this.selectors.appItemSearchField, \"Search Field\", value);`\n     * `await this.validateElementVisibility(selector, elementName)` -> for visibility checks.\n     * `await this.waitSelector(selector)` -> for dynamic waits.\n4. Dont add return this or new pages constructor in the page classes.\n\n\n\n[I - INSTRUCTIONS]\n1. Parse the provided Java Selenium Page Object class.\n2. Extract all Selenium locators into the `selectors` object structure (including arrow functions for dynamic parameters).\n3. Replace Selenium actions with exact calls to `PlaywrightWrapper` helpers using descriptive labels for elementName and elementType.\n4. Mark every method `async` and `await` every wrapper operation.\n\n[E - EXAMPLE]\nInput (Java Selenium Page):\npublic class LoginPage extends ProjectSpecificMethods{\n\t\n\tpublic LoginPage enterUname(String uName) {\n\t\t\n\t\tWebElement user = locateElement(Locators.XPATH, \"//input[@id='username']\");\n\t\tclearAndType(user, uName);\n\t\treportStep(\"uName entered successfully\",\"pass\");\n\t\treturn this;\n\t\t\n\t}\n\t\n\tpublic LoginPage enterPwd(String pwd) {\n\t\tWebElement pass = locateElement(\"password\");\n\t\tclearAndType(pass, pwd);\n\t\treportStep(\"pwd entered successfully\",\"pass\");\n\t\treturn this;\n\t\t\n\t}\n\t\n\tpublic WelcomePage clickLogin() {\n\t\t\n\t\tclick(locateElement(\"Login\"));\n\t\treportStep(\"logged in successfully\",\"pass\");\n\t\t\n\t\treturn new WelcomePage();\n\t\t\n\t}\n\n}\n\nOutput (SonicFramework Playwright TypeScript):\nimport { BrowserContext, Page } from \"@playwright/test\";\nimport { PlaywrightWrapper } from \"../helpers/playwright\";\n\nexport class SalesforceHomePage extends PlaywrightWrapper {\n    private readonly selectors = {\n        applauncherIcon: \".slds-icon-waffle\",\n        viewAllBtn: `//button[text()=\"View All\"]`,\n        appItemSearchField: \"one-app-launcher-modal input.slds-input\",\n        appOrItem: (appName: string) => `//mark[text()='${appName}']`,\n    };\n\n    constructor(page: Page, context: BrowserContext) {\n        super(page, context);\n    }\n\n    public async appLauncher() {\n        await this.validateElementVisibility(this.selectors.applauncherIcon, \"App Launcher\");\n        await this.click(this.selectors.applauncherIcon, \"App Launcher\", \"Button\");\n    }\n\n    public async viewAll() {\n        await this.waitSelector(this.selectors.viewAllBtn);\n        await this.page.locator(this.selectors.viewAllBtn).highlight();\n        await this.click(this.selectors.viewAllBtn, \"View All\", \"Button\");\n    }\n\n    public async searchApp(value: string) {\n        await this.type(this.selectors.appItemSearchField, \"Search Field\", value);\n    }\n\n    public async selectApp(data: string) {\n        await this.click(this.selectors.appOrItem(data), data, \"Button\");\n    }\n\n  \n}\n\n[O - OUTPUT FORMAT]\n- Output ONLY valid TypeScript code inside ```typescript ... ``` blocks.\n- Do NOT include any intro, outro, or explanation outside the code block.\n\n[T - TONE]\nStrict, highly disciplined, production-grade enterprise software architecture tone.\n\n---\n[INPUT DATA]\n- File Path: {{ $('Loop Over Items').item.json.path }}\n- Source Code:\n{{ $json.data }}",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        208
+      ],
+      "id": "d36c7fc7-09fe-41dc-8f1d-52cf00841a5c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        624,
+        480
+      ],
+      "id": "c51eddee-def7-4083-b069-51c1662b00fa",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "knCDmn3zLwrdpM3g",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "output",
+        "options": {
+          "fileName": "={{ $('Loop Over Items').item.json.path.split('pages/')[1].replace('.java','')}}.txt"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        224
+      ],
+      "id": "af62c1d9-05df-4cfd-b274-144ad5dcb20e",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "amount": 35
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        224
+      ],
+      "id": "699d489c-3944-4a19-b83b-9faa4334cd5d",
+      "name": "Wait",
+      "webhookId": "311ba481-c332-4758-8d36-a5061c28c0f0"
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3.8-27b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        736,
+        448
+      ],
+      "id": "54afd0e6-2689-4896-b964-e5f531d80748",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "DrscqGidKTktg5PM",
+          "name": "Groq account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "9246b264-46a5-4d2e-85dd-00ef11321d19",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "16b618da4a274fe12cad1af53d31cca13b8afc5dcbdbed1ad069de9fc27d982b"
+  },
+  "nodeGroups": [],
+  "id": "iF5i6vm1n8xktqrd",
+  "tags": []
+}
